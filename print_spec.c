@@ -3,13 +3,19 @@
 /**
  * print_spec - prints what a specifier asks for
  * @c: character after the %
+ * @args: list of arguments
  *
  * Return: number of characters printed
  */
-int print_spec(char c)
+int print_spec(char c, va_list args)
 {
-	if (c == '%')
+	switch (c)
+	{
+	case 'c':
+		return (_putchar(va_arg(args, int)));
+	case '%':
 		return (_putchar('%'));
+	}
 	_putchar('%');
 	_putchar(c);
 	return (2);

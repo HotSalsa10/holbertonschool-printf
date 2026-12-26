@@ -28,7 +28,7 @@ int _printf(const char *format, ...)
 				va_end(args);
 				return (-1);
 			}
-			count += print_spec(format[i]);
+			count += print_spec(format[i], args);
 		}
 		i++;
 	}
