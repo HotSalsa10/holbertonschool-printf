@@ -5,6 +5,7 @@
 #include <unistd.h>
 
 int _putchar(char c);
+int print_spec(char c);
 int _printf(const char *format, ...);
 
 #endif
