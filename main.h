@@ -7,6 +7,7 @@
 int _putchar(char c);
 int print_spec(char c, va_list args);
 int print_string(char *str);
+int print_int(int n);
 int _printf(const char *format, ...);
 
 #endif
