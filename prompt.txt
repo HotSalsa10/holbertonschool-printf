@@ -1,0 +1,14 @@
+I'm a student at Holberton and this is our printf project in C (gnu89, only write, malloc, free and the va_ macros allowed). I pasted all the .c and .h files below.
+
+Please act as a code reviewer. Don't rewrite the code, don't optimize it and don't give me fixed versions. I only want your review.
+
+Tell me what you think about:
+1. structure and readability (how the files and functions are split, names, comments)
+2. logical correctness (does each specifier print what real printf prints, is the return value right)
+3. memory safety and low level stuff (malloc/free, buffers, pointers, the va_list)
+4. edge cases and undefined behavior (NULL format, NULL string with %s, a % at the end, unknown specifiers, INT_MIN, big numbers)
+5. efficiency and design choices (how many write calls, buffering, anything you would have done differently and why)
+
+For each problem you find, say which file and function it's in and how sure you are. If you're not sure about something, say so instead of guessing.
+
+<code goes here>

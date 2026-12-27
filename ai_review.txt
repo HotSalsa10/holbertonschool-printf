@@ -1,0 +1,57 @@
+This is a solid, readable base. There are two real problems: how the `va_list` is passed, and how write errors are handled. I reviewed by reading only; I haven't compiled or run anything.
+
+## Problems, most serious first
+
+**1. `va_list` passed by value**
+*Where:* `_printf` → `print_spec` | *Confidence:* high
+
+`print_spec` calls `va_arg` on the `args` it received, then `_printf` keeps using its own `args` for the next specifier. The C standard says that after this, the caller's `va_list` is indeterminate and may only be passed to `va_end`.
+
+It will likely work on x86-64 Linux, because `va_list` is an array type there, so the function effectively gets a pointer to it. On other platforms, such as 32-bit x86 or AArch64, the caller's list may not advance, so `_printf("%d %d", 1, 2)` could print `1 1`. If your system supports `-m32`, you can try to reproduce it. The usual directions are to pass a pointer to the `va_list`, or to keep every `va_arg` in the function that owns it.
+
+**2. Write errors are ignored**
+*Where:* `_printf`, `print_string`, `print_spec`, `print_int` | *Confidence:* high
+
+`_putchar` can return -1, but nobody checks it:
+- `_printf` and `print_int` add the -1 to `count`, giving a meaningless total.
+- `print_string` returns the string length even if every write failed.
+- The unknown-specifier path in `print_spec` always returns 2.
+
+Real `printf` returns a negative value on output error. You can test this by running your program with stdout closed (`./a.out >&-`).
+
+**3. Very large output overflows `int`**
+*Where:* `count` in `_printf`, `i` in `print_string` | *Confidence:* high that it's UB, but very unlikely in practice
+
+Going past `INT_MAX` characters is signed overflow. This is low priority for this project.
+
+## Edge cases
+
+| Case | Verdict | Confidence |
+|---|---|---|
+| `NULL` format | Returns -1. Reasonable, since it's UB for real `printf` | High |
+| `%s` with `NULL` | Prints `(null)` like glibc (the standard leaves it undefined) | High |
+| Lone `%` at end | Prints the earlier text, returns -1. I believe this matches glibc | Fairly high |
+| Unknown, e.g. `%r` | Prints `%r`, consumes no argument, matches glibc | High |
+| `%c` with `'\0'` | Writes and counts it, which is correct | High |
+| `INT_MIN` | Correct. Negating in `unsigned int` is well defined | High |
+| `0`, `INT_MAX`, negatives | Correct | High |
+
+Flags, width and spaces (such as `% d`) aren't handled like real `printf`. That only matters if your task asks for them.
+
+## Memory safety
+There's no `malloc` or buffer, so there are no leaks or overflows of that kind. `va_end` is reached on every return path after `va_start`. The recursion in `print_int` is at most 10 levels deep, and `num / 10` always fits back into the `int` parameter. All of this is high confidence.
+
+## Structure and readability
+The split is clear, the names are understandable and the functions are short. Minor points:
+- `print_string` could take a `const char *`, since it never modifies the string.
+- The `print_int` comment could mention that it's recursive and handles `INT_MIN`. That trick isn't obvious to a new reader.
+- The `print_spec` comment could say that it consumes arguments and how unknown specifiers behave.
+
+## Efficiency and design
+- **One `write` per character** (`_putchar`, high confidence) is correct but costly, as each call is a system call. I would collect output in a fixed-size local buffer, flush it when full and once at the end. That also puts error checking in one place. Decide what happens to buffered text when you hit the trailing `%`, so that it isn't lost.
+- **The `switch`** in `print_spec` is fine for this number of specifiers. A table of function pointers becomes worth considering if you add many more.
+
+## Testing tip
+When comparing with real `printf`, call `fflush(stdout)` after each `printf`. It buffers and your function doesn't, so the output can appear out of order, especially when piped.
+
+I would fix **1** first, then **2**.
